@@ -10,11 +10,11 @@ name = "_native"
 crate-type = ["cdylib"]
 
 [dependencies]
-arti-client = { version = "0.27", features = [
-    "tokio", "native-tls",
+arti-client = { version = "0.27", default-features = false, features = [
+    "tokio", "rustls",
     "onion-service-client",
 ] }
-tor-rtcompat = { version = "0.27", features = ["tokio", "native-tls"] }
+tor-rtcompat = { version = "0.27", default-features = false, features = ["tokio", "rustls"] }
 pyo3 = { version = "0.22", features = ["macros", "extension-module"] }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "io-util"] }
 crossbeam-channel = "0.5"
