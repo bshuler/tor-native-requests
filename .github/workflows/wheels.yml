@@ -37,7 +37,7 @@ jobs:
           before-script-linux: |
             # ring crate needs target-prefixed gcc for cross-compilation;
             # inside QEMU-emulated manylinux, native gcc works fine
-            if [ ! -f "/usr/bin/$CARGO_BUILD_TARGET-gcc" ] && [ -f /usr/bin/gcc ]; then
+            if [ -n "${CARGO_BUILD_TARGET:-}" ] && [ ! -f "/usr/bin/$CARGO_BUILD_TARGET-gcc" ] && [ -f /usr/bin/gcc ]; then
               ln -s /usr/bin/gcc "/usr/bin/$CARGO_BUILD_TARGET-gcc"
             fi
       - name: Upload wheels
