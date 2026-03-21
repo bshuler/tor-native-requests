@@ -60,7 +60,7 @@ def retry_request():
     with exponential backoff. On final failure, raises the last exception.
     """
 
-    def _retry(fn, max_retries=3, backoff=10):
+    def _retry(fn, max_retries=3, backoff=5):
         last_exc = None
         for attempt in range(max_retries):
             try:

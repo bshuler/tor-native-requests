@@ -198,6 +198,7 @@ class TestTunnelLifecycle:
         with pytest.raises((RuntimeError, OSError)):
             own_tunnel.create_stream("httpbin.org", 80)
 
+    @pytest.mark.timeout(180)
     def test_stream_is_connected_lifecycle(self, tunnel, retry_request):
         """TorStream: is_connected before/after close."""
 
@@ -288,6 +289,7 @@ class TestTorConfig:
 class TestHighLevelAPI:
     """Tests for create_session() and tor_context() with real Tor."""
 
+    @pytest.mark.timeout(180)
     def test_create_session_tor_check(self, tunnel, retry_request):
         """create_session(tunnel=...) routes through Tor (IsTor check)."""
         from tor_native_requests import create_session
@@ -304,6 +306,7 @@ class TestHighLevelAPI:
         finally:
             session.close()
 
+    @pytest.mark.timeout(180)
     def test_create_session_https(self, tunnel, retry_request):
         """create_session(tunnel=...) makes HTTPS requests successfully."""
         from tor_native_requests import create_session
@@ -354,6 +357,7 @@ class TestHighLevelAPI:
 class TestConcurrencyAndReliability:
     """Tests for concurrent and sequential request patterns."""
 
+    @pytest.mark.timeout(300)
     def test_concurrent_requests(self, tunnel, retry_request):
         """5 concurrent requests through the same tunnel all succeed."""
         from tor_native_requests import create_session
@@ -376,6 +380,7 @@ class TestConcurrencyAndReliability:
 
         assert len(results) == 5
 
+    @pytest.mark.timeout(300)
     def test_multiple_sequential_requests(self, tunnel, retry_request):
         """5 sequential requests through the same session all succeed."""
         from tor_native_requests import create_session
