@@ -9,7 +9,7 @@ import socket as stdlib_socket
 from unittest.mock import MagicMock, patch
 
 import pytest
-from tor_requests.socket import TorSocket, _SocketFileWrapper
+from tor_native_requests.socket import TorSocket, _SocketFileWrapper
 
 
 @pytest.fixture
@@ -259,7 +259,7 @@ class TestTorSocket:
     def test_wrap_tls(self, sock, mock_tunnel):
         """Lines 171-177: wrap_tls creates a TorTlsSocket with a default SSL context."""
         sock.connect(("example.com", 443))
-        with patch("tor_requests.tls.TorTlsSocket") as MockTls:
+        with patch("tor_native_requests.tls.TorTlsSocket") as MockTls:
             MockTls.return_value = MagicMock()
             result = sock.wrap_tls("example.com")
             MockTls.assert_called_once()

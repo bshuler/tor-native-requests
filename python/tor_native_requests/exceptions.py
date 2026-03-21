@@ -1,4 +1,4 @@
-"""Exception hierarchy for tor-requests.
+"""Exception hierarchy for tor-native-requests.
 
 Note: The native Rust extension currently raises standard Python exceptions:
     - RuntimeError: Tor bootstrap failures, channel errors
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 
 class TorError(Exception):
-    """Base exception for all tor-requests errors."""
+    """Base exception for all tor-native-requests errors."""
 
 
 class ConfigError(TorError):

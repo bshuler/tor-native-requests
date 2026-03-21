@@ -4,7 +4,7 @@ use pyo3::exceptions::{
 use pyo3::PyErr;
 use thiserror::Error;
 
-/// All errors that can occur in the tor-requests library.
+/// All errors that can occur in the tor-native-requests library.
 #[derive(Error, Debug)]
 pub enum TorError {
     #[error("Bootstrap error: {0}")]

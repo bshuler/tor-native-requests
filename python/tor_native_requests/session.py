@@ -1,4 +1,4 @@
-"""Convenience helpers for using tor-requests with the requests library."""
+"""Convenience helpers for using tor-native-requests with the requests library."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def create_session(config: Optional[TorConfig] = None, **kwargs):
     except ImportError:
         raise ImportError(
             "The 'requests' package is required for create_session(). "
-            "Install it with: pip install tor-requests[requests]"
+            "Install it with: pip install tor-native-requests[requests]"
         )
 
     from . import _native

@@ -3,7 +3,7 @@
 from unittest.mock import MagicMock
 
 import pytest
-from tor_requests.async_socket import AsyncTorSocket
+from tor_native_requests.async_socket import AsyncTorSocket
 
 
 @pytest.fixture

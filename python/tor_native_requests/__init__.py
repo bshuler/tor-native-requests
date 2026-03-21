@@ -1,10 +1,10 @@
-"""tor-requests: Transparent Tor routing for Python.
+"""tor-native-requests: Transparent Tor routing for Python.
 
 Drop-in socket replacement that routes TCP traffic through the Tor
 network without installing Tor on the operating system.
 
 Quick Start:
-    from tor_requests import tor_context
+    from tor_native_requests import tor_context
     import requests
 
     with tor_context():

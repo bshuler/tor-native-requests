@@ -3,7 +3,7 @@ requires = ["maturin>=1.4,<2"]
 build-backend = "maturin"
 
 [project]
-name = "tor-requests"
+name = "tor-native-requests"
 version = "0.1.0"
 description = "Drop-in socket replacement for transparent Tor routing in Python"
 readme = "README.md"
@@ -43,12 +43,12 @@ dev = [
 ]
 
 [project.urls]
-Repository = "https://github.com/bshuler/tor-requests"
-Issues = "https://github.com/bshuler/tor-requests/issues"
+Repository = "https://github.com/bshuler/tor-native-requests"
+Issues = "https://github.com/bshuler/tor-native-requests/issues"
 
 [tool.maturin]
 python-source = "python"
-module-name = "tor_requests._native"
+module-name = "tor_native_requests._native"
 manifest-path = "rust/Cargo.toml"
 features = ["pyo3/extension-module"]
 

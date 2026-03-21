@@ -1,4 +1,4 @@
-"""Unit tests for tor_requests.session.create_session."""
+"""Unit tests for tor_native_requests.session.create_session."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def mock_native(monkeypatch):
     mock.TorConfig.return_value = MagicMock()
     tunnel = MagicMock()
     mock.TorTunnel.return_value = tunnel
-    monkeypatch.setitem(sys.modules, "tor_requests._native", mock)
+    monkeypatch.setitem(sys.modules, "tor_native_requests._native", mock)
     return mock, tunnel
 
 
@@ -23,7 +23,7 @@ class TestCreateSession:
     def test_create_session_default_config(self, mock_native):
         """Call with no args; verify a session is returned and a tunnel is created."""
         mock, tunnel = mock_native
-        from tor_requests.session import create_session
+        from tor_native_requests.session import create_session
 
         session = create_session()
 
@@ -33,8 +33,8 @@ class TestCreateSession:
     def test_create_session_custom_config(self, mock_native):
         """Pass an explicit TorConfig; verify to_native() is called on it."""
         mock, tunnel = mock_native
-        from tor_requests.config import TorConfig
-        from tor_requests.session import create_session
+        from tor_native_requests.config import TorConfig
+        from tor_native_requests.session import create_session
 
         config = TorConfig(data_dir="/tmp")
         create_session(config=config)
@@ -45,7 +45,7 @@ class TestCreateSession:
     def test_session_has_tor_tunnel(self, mock_native):
         """session._tor_tunnel must be the tunnel returned by TorTunnel()."""
         mock, tunnel = mock_native
-        from tor_requests.session import create_session
+        from tor_native_requests.session import create_session
 
         session = create_session()
 
@@ -54,7 +54,7 @@ class TestCreateSession:
     def test_session_close_closes_tunnel(self, mock_native):
         """Calling session.close() must also call tunnel.close()."""
         mock, tunnel = mock_native
-        from tor_requests.session import create_session
+        from tor_native_requests.session import create_session
 
         session = create_session()
         session.close()
@@ -66,7 +66,7 @@ class TestCreateSession:
         import requests.adapters
 
         mock, tunnel = mock_native
-        from tor_requests.session import create_session
+        from tor_native_requests.session import create_session
 
         session = create_session()
 
@@ -106,10 +106,10 @@ class TestCreateSession:
 
         try:
             # Re-import session module fresh so the function body can be exercised
-            sys.modules.pop("tor_requests.session", None)
-            from tor_requests.session import create_session
+            sys.modules.pop("tor_native_requests.session", None)
+            from tor_native_requests.session import create_session
 
-            with pytest.raises(ImportError, match="pip install tor-requests\\[requests\\]"):
+            with pytest.raises(ImportError, match="pip install tor-native-requests\\[requests\\]"):
                 create_session()
         finally:
             # Restore everything
@@ -117,7 +117,7 @@ class TestCreateSession:
                 sys.modules["requests"] = saved_requests
             if saved_urllib3_conn is not None:
                 sys.modules["urllib3.util.connection"] = saved_urllib3_conn
-            sys.modules.pop("tor_requests.session", None)
+            sys.modules.pop("tor_native_requests.session", None)
 
     def test_tor_adapter_send(self, mock_native):
         """TorAdapter.send() should monkeypatch create_connection during the call
@@ -125,7 +125,7 @@ class TestCreateSession:
         import urllib3.util.connection
 
         mock, tunnel = mock_native
-        from tor_requests.session import create_session
+        from tor_native_requests.session import create_session
 
         session = create_session()
         adapter = session.adapters["https://"]
@@ -159,7 +159,7 @@ class TestCreateSession:
     def test_create_session_with_kwargs(self, mock_native):
         """Extra kwargs must not cause an error."""
         mock, tunnel = mock_native
-        from tor_requests.session import create_session
+        from tor_native_requests.session import create_session
 
         # requests.Session() does not accept arbitrary kwargs, so we test the
         # no-kwargs code path implicitly here; but passing an empty dict of extra
@@ -173,7 +173,7 @@ class TestCreateSession:
         import urllib3.util.connection
 
         mock, tunnel = mock_native
-        from tor_requests.session import create_session
+        from tor_native_requests.session import create_session
 
         session = create_session()
         adapter = session.adapters["https://"]

@@ -2,9 +2,9 @@
 
 import asyncio
 
-from tor_requests import TorConfig
-from tor_requests._native import TorTunnel
-from tor_requests.async_socket import AsyncTorSocket
+from tor_native_requests import TorConfig
+from tor_native_requests._native import TorTunnel
+from tor_native_requests.async_socket import AsyncTorSocket
 
 
 async def main():

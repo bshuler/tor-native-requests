@@ -1,6 +1,6 @@
-//! tor-requests native extension module.
+//! tor-native-requests native extension module.
 //!
-//! This crate provides the Rust core for the `tor-requests` Python package.
+//! This crate provides the Rust core for the `tor-native-requests` Python package.
 //! It uses arti-client (the Tor Project's pure-Rust Tor implementation) to
 //! create transparent Tor routing accessible from Python.
 
@@ -18,9 +18,9 @@ use config::TorConfig;
 use pyo3::prelude::*;
 use stream::TorStream;
 
-/// Native extension module for tor-requests.
+/// Native extension module for tor-native-requests.
 ///
-/// This module is not meant to be used directly. Use the `tor_requests`
+/// This module is not meant to be used directly. Use the `tor_native_requests`
 /// Python package instead, which provides a high-level socket-compatible API.
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {

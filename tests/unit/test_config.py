@@ -1,6 +1,6 @@
 """Unit tests for Tor configuration."""
 
-from tor_requests.config import TorConfig
+from tor_native_requests.config import TorConfig
 
 
 class TestTorConfig:

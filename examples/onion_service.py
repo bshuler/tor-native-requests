@@ -1,6 +1,6 @@
 """Onion service example: accessing .onion addresses."""
 
-from tor_requests import create_session
+from tor_native_requests import create_session
 
 session = create_session()
 try:

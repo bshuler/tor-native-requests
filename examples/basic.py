@@ -1,7 +1,7 @@
 """Basic example: raw socket through Tor."""
 
-from tor_requests import TorConfig, TorSocket
-from tor_requests._native import TorTunnel
+from tor_native_requests import TorConfig, TorSocket
+from tor_native_requests._native import TorTunnel
 
 config = TorConfig()
 native_config = config.to_native()

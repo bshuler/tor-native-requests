@@ -6,7 +6,7 @@ import ssl
 from unittest.mock import MagicMock, patch
 
 import pytest
-from tor_requests.tls import TorTlsSocket, _TlsFileWrapper
+from tor_native_requests.tls import TorTlsSocket, _TlsFileWrapper
 
 
 @pytest.fixture

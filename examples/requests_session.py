@@ -1,6 +1,6 @@
 """Requests session example: create_session() usage."""
 
-from tor_requests import create_session
+from tor_native_requests import create_session
 
 session = create_session()
 try:
