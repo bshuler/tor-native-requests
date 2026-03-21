@@ -93,16 +93,47 @@ session.close()
 
 ## Bridge Relays
 
-For censored networks, configure bridge relays:
+> **Not yet supported.** Passing `bridges` to `TorConfig` currently raises a `ValueError`. This section documents the intended API and bridge line format for when support lands. Track progress in the issue tracker.
+
+Bridge relays help reach Tor on censored networks. The `bridges` list accepts standard bridge lines in the same format used by Tor Browser — one string per bridge.
+
+### Vanilla bridge (direct TCP, no obfuscation)
 
 ```python
 from tor_native_requests import TorConfig, create_session
 
+# A vanilla bridge is just an IP:port plus the relay fingerprint.
+# Format: <ip>:<port> <fingerprint>
 config = TorConfig(bridges=[
-    "Bridge obfs4 198.51.100.1:443 cert=... iat-mode=0",
+    "192.0.2.47:9001 A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2",
 ])
 session = create_session(config)
 ```
+
+### obfs4 bridge (recommended for censored networks)
+
+```python
+# obfs4 lines include the pluggable-transport name, address, fingerprint,
+# the base64 certificate, and the IAT (inter-arrival timing) mode.
+# Format: obfs4 <ip>:<port> <fingerprint> cert=<base64> iat-mode=<0|1|2>
+config = TorConfig(bridges=[
+    "obfs4 198.51.100.73:443 B3C4D5E6F7A8B3C4D5E6F7A8B3C4D5E6F7A8B3C4 cert=bGV0bWVpbnRoZW5ldHdvcmtwbGVhc2V0aGFua3lvdXZlcnltdWNoaGVsbG8K iat-mode=0",
+    "obfs4 203.0.113.18:8443 C4D5E6F7A8B9C4D5E6F7A8B9C4D5E6F7A8B9C4D5 cert=dGhpc2lzYWZha2VjZXJ0aWZpY2F0ZWZvcmRvY3VtZW50YXRpb25wdXJwb3Nlcwo= iat-mode=0",
+])
+session = create_session(config)
+```
+
+**Bridge line fields:**
+
+| Field | Example | Notes |
+|-------|---------|-------|
+| Transport | `obfs4` | Omit for vanilla bridges |
+| Address | `198.51.100.73:443` | RFC 5737 documentation range |
+| Fingerprint | `B3C4D5E6F7A8B3C4` (40 hex chars) | SHA-1 of the relay's identity key |
+| `cert=` | base64 string | obfs4 only — public key material |
+| `iat-mode=` | `0` | obfs4 only — `0` disables timing obfuscation |
+
+Obtain real bridge lines from [bridges.torproject.org](https://bridges.torproject.org/) or by emailing bridges@torproject.org.
 
 ## Async Support
 

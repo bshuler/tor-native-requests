@@ -119,6 +119,7 @@ class TestAsyncTorSocket:
     @pytest.mark.asyncio
     async def test_custom_loop(self, mock_tunnel):
         import asyncio
+
         loop = asyncio.get_running_loop()
         sock = AsyncTorSocket(mock_tunnel, loop=loop)
         await sock.connect(("example.com", 80))

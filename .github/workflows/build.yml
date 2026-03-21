@@ -76,9 +76,13 @@ jobs:
         run: cargo test --manifest-path rust/Cargo.toml
 
   integration:
-    runs-on: ubuntu-latest
+    name: Integration ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     needs: [test, rust-test]
-    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -88,7 +92,18 @@ jobs:
       - name: Install dependencies
         run: |
           python -m venv .venv
-          .venv/bin/pip install maturin pytest pytest-asyncio requests
+          .venv/bin/pip install maturin pytest pytest-asyncio pytest-timeout requests
           .venv/bin/maturin develop --manifest-path rust/Cargo.toml
+        if: runner.os != 'Windows'
+      - name: Install dependencies (Windows)
+        run: |
+          python -m venv .venv
+          .venv\Scripts\pip install maturin pytest pytest-asyncio pytest-timeout requests
+          .venv\Scripts\maturin develop --manifest-path rust/Cargo.toml
+        if: runner.os == 'Windows'
       - name: Run integration tests
         run: .venv/bin/pytest tests/integration -v -m integration --timeout=120
+        if: runner.os != 'Windows'
+      - name: Run integration tests (Windows)
+        run: .venv\Scripts\pytest tests/integration -v -m integration --timeout=120
+        if: runner.os == 'Windows'

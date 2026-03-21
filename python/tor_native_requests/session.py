@@ -11,11 +11,12 @@ from .socket import TorSocket
 _create_connection_lock = threading.Lock()
 
 
-def create_session(config: Optional[TorConfig] = None, **kwargs):
+def create_session(config: Optional[TorConfig] = None, tunnel=None, **kwargs):
     """Create a requests.Session that routes all traffic through Tor.
 
     Args:
-        config: Tor configuration. Uses defaults if None.
+        config: Tor configuration. Uses defaults if None. Ignored if tunnel is provided.
+        tunnel: An existing TorTunnel to reuse. If None, a new tunnel is bootstrapped.
         **kwargs: Additional arguments passed to requests.Session.
 
     Returns:
@@ -38,11 +39,14 @@ def create_session(config: Optional[TorConfig] = None, **kwargs):
 
     from . import _native
 
-    if config is None:
-        config = TorConfig()
-
-    native_config = config.to_native()
-    tunnel = _native.TorTunnel(native_config)
+    if tunnel is not None:
+        owns_tunnel = False
+    else:
+        if config is None:
+            config = TorConfig()
+        native_config = config.to_native()
+        tunnel = _native.TorTunnel(native_config)
+        owns_tunnel = True
 
     class TorAdapter(requests.adapters.HTTPAdapter):
         def __init__(self, tor_tunnel, **adapter_kwargs):
@@ -78,12 +82,13 @@ def create_session(config: Optional[TorConfig] = None, **kwargs):
 
     session._tor_tunnel = tunnel
 
-    original_close = session.close
+    if owns_tunnel:
+        original_close = session.close
 
-    def close_with_tunnel():
-        original_close()
-        tunnel.close()
+        def close_with_tunnel():
+            original_close()
+            tunnel.close()
 
-    session.close = close_with_tunnel
+        session.close = close_with_tunnel
 
     return session

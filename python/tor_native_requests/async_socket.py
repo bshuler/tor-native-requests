@@ -56,14 +56,12 @@ class AsyncTorSocket:
         self._remote_addr = address
 
         loop = self._get_loop()
-        if getattr(self._tunnel, '_isolation', False):
+        if getattr(self._tunnel, "_isolation", False):
             self._stream = await loop.run_in_executor(
                 None, self._tunnel.create_isolated_stream, host, port
             )
         else:
-            self._stream = await loop.run_in_executor(
-                None, self._tunnel.create_stream, host, port
-            )
+            self._stream = await loop.run_in_executor(None, self._tunnel.create_stream, host, port)
 
     async def send(self, data: bytes) -> int:
         """Send data through the tunnel."""

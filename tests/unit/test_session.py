@@ -135,8 +135,13 @@ class TestCreateSession:
         captured = {}
 
         def fake_super_send(
-            self_arg, request, stream=False, timeout=None,
-            verify=True, cert=None, proxies=None,
+            self_arg,
+            request,
+            stream=False,
+            timeout=None,
+            verify=True,
+            cert=None,
+            proxies=None,
         ):
             # During the call, create_connection should be patched
             captured["during"] = urllib3.util.connection.create_connection
@@ -181,8 +186,9 @@ class TestCreateSession:
         # We'll call the patched create_connection from inside the fake super send.
         results = {}
 
-        def fake_super_send_invoke_cc(self_arg, request, stream=False, timeout=None,
-                                      verify=True, cert=None, proxies=None):
+        def fake_super_send_invoke_cc(
+            self_arg, request, stream=False, timeout=None, verify=True, cert=None, proxies=None
+        ):
             # At this point urllib3.util.connection.create_connection is tor_create_connection.
             cc = urllib3.util.connection.create_connection
             # Call without timeout (exercises the `if timeout is not None` False branch)
@@ -204,7 +210,6 @@ class TestCreateSession:
         # tunnel.create_stream or create_isolated_stream should have been called twice
         # (MagicMock._isolation is truthy by default, so isolated path is taken)
         total_stream_calls = (
-            tunnel.create_stream.call_count
-            + tunnel.create_isolated_stream.call_count
+            tunnel.create_stream.call_count + tunnel.create_isolated_stream.call_count
         )
         assert total_stream_calls == 2

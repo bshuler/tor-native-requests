@@ -78,6 +78,7 @@ class TestTorContext:
 
     def test_reentrance_raises(self, mock_native):
         from tor_native_requests.context import tor_context
+
         with tor_context():
             with pytest.raises(RuntimeError, match="cannot be nested"):
                 with tor_context():
@@ -87,6 +88,7 @@ class TestTorContext:
         import socket as stdlib_socket
 
         from tor_native_requests.context import tor_context
+
         with tor_context():
             # UDP socket should use real socket, not TorSocket
             s = stdlib_socket.socket(stdlib_socket.AF_INET, stdlib_socket.SOCK_DGRAM)
@@ -123,6 +125,7 @@ class TestTorContext:
         import ssl
 
         from tor_native_requests.context import tor_context
+
         with tor_context():
             # Create a real socket (non-TCP path) and try wrapping - should use original wrap
             ctx = ssl.create_default_context()
