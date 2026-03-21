@@ -21,37 +21,43 @@ pytestmark = [pytest.mark.integration, pytest.mark.timeout(120)]
 class TestTorSocketRaw:
     """Tests for raw TorSocket API with real Tor connections."""
 
-    def test_http_cleartext(self, tunnel):
+    def test_http_cleartext(self, tunnel, retry_request):
         """TorSocket: connect, send, recv, getpeername, close over cleartext HTTP."""
         from tor_native_requests.socket import TorSocket
 
-        sock = TorSocket(tunnel)
-        sock.connect(("httpbin.org", 80))
-        assert sock.getpeername() == ("httpbin.org", 80)
-        sock.send(b"GET /get HTTP/1.1\r\nHost: httpbin.org\r\nConnection: close\r\n\r\n")
-        response = b""
-        while True:
-            chunk = sock.recv(4096)
-            if not chunk:
-                break
-            response += chunk
-        sock.close()
-        assert response.startswith(b"HTTP/1.1 200")
-        assert b'"Host": "httpbin.org"' in response or b'"Host":"httpbin.org"' in response
+        def _do():
+            sock = TorSocket(tunnel)
+            sock.connect(("httpbin.org", 80))
+            assert sock.getpeername() == ("httpbin.org", 80)
+            sock.send(b"GET /get HTTP/1.1\r\nHost: httpbin.org\r\nConnection: close\r\n\r\n")
+            response = b""
+            while True:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                response += chunk
+            sock.close()
+            assert response.startswith(b"HTTP/1.1 200")
+            assert b'"Host": "httpbin.org"' in response or b'"Host":"httpbin.org"' in response
 
-    def test_sendall_and_recv_into(self, tunnel):
+        retry_request(_do)
+
+    def test_sendall_and_recv_into(self, tunnel, retry_request):
         """TorSocket: sendall and recv_into methods."""
         from tor_native_requests.socket import TorSocket
 
-        sock = TorSocket(tunnel)
-        sock.connect(("httpbin.org", 80))
-        sock.sendall(b"GET /get HTTP/1.1\r\nHost: httpbin.org\r\nConnection: close\r\n\r\n")
-        buf = bytearray(4096)
-        n = sock.recv_into(buf)
-        assert n > 0
-        response = bytes(buf[:n])
-        assert response.startswith(b"HTTP/1.1 200")
-        sock.close()
+        def _do():
+            sock = TorSocket(tunnel)
+            sock.connect(("httpbin.org", 80))
+            sock.sendall(b"GET /get HTTP/1.1\r\nHost: httpbin.org\r\nConnection: close\r\n\r\n")
+            buf = bytearray(4096)
+            n = sock.recv_into(buf)
+            assert n > 0
+            response = bytes(buf[:n])
+            assert response.startswith(b"HTTP/1.1 200")
+            sock.close()
+
+        retry_request(_do)
 
     def test_tls_manual_wrap(self, tunnel):
         """TorSocket: wrap_tls, TorTlsSocket send/recv/version/cipher/cert."""
@@ -192,13 +198,16 @@ class TestTunnelLifecycle:
         with pytest.raises((RuntimeError, OSError)):
             own_tunnel.create_stream("httpbin.org", 80)
 
-    def test_stream_is_connected_lifecycle(self, tunnel):
+    def test_stream_is_connected_lifecycle(self, tunnel, retry_request):
         """TorStream: is_connected before/after close."""
-        stream = tunnel.create_stream("httpbin.org", 80)
-        assert stream.is_connected() is True
 
-        stream.close()
-        assert stream.is_connected() is False
+        def _do():
+            stream = tunnel.create_stream("httpbin.org", 80)
+            assert stream.is_connected() is True
+            stream.close()
+            assert stream.is_connected() is False
+
+        retry_request(_do)
 
     @pytest.mark.timeout(180)
     def test_create_isolated_stream(self, isolated_tunnel, retry_request):
@@ -232,12 +241,27 @@ class TestTorConfig:
             assert own_tunnel.is_alive() is True
             assert os.path.isdir(data_dir)
 
-            # Verify tunnel is functional
-            stream = own_tunnel.create_stream("httpbin.org", 80)
-            stream.send(b"GET /get HTTP/1.1\r\nHost: httpbin.org\r\nConnection: close\r\n\r\n")
-            data = stream.recv(4096)
-            assert data.startswith(b"HTTP/1.1 200")
-            stream.close()
+            # Verify tunnel is functional (with retry for Tor flakiness)
+            def _check():
+                stream = own_tunnel.create_stream("httpbin.org", 80)
+                stream.send(
+                    b"GET /get HTTP/1.1\r\nHost: httpbin.org\r\n" b"Connection: close\r\n\r\n"
+                )
+                data = stream.recv(4096)
+                assert data.startswith(b"HTTP/1.1 200")
+                stream.close()
+
+            # Inline retry since we can't use fixture in non-fixture test
+            import time
+
+            for attempt in range(3):
+                try:
+                    _check()
+                    break
+                except Exception:
+                    if attempt == 2:
+                        raise
+                    time.sleep(10 * (attempt + 1))
 
             own_tunnel.close()
         finally:
@@ -334,24 +358,23 @@ class TestConcurrencyAndReliability:
         """5 concurrent requests through the same tunnel all succeed."""
         from tor_native_requests import create_session
 
-        session = create_session(tunnel=tunnel)
-        try:
-
-            def make_request(i):
+        def make_request(i):
+            session = create_session(tunnel=tunnel)
+            try:
                 return retry_request(lambda: session.get("https://httpbin.org/get", timeout=60))
+            finally:
+                session.close()
 
-            with ThreadPoolExecutor(max_workers=5) as executor:
-                futures = {executor.submit(make_request, i): i for i in range(5)}
-                results = []
-                for future in as_completed(futures):
-                    resp = future.result()
-                    assert resp.status_code == 200
-                    assert resp.json() is not None
-                    results.append(resp)
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            futures = {executor.submit(make_request, i): i for i in range(5)}
+            results = []
+            for future in as_completed(futures):
+                resp = future.result()
+                assert resp.status_code == 200
+                assert resp.json() is not None
+                results.append(resp)
 
-            assert len(results) == 5
-        finally:
-            session.close()
+        assert len(results) == 5
 
     def test_multiple_sequential_requests(self, tunnel, retry_request):
         """5 sequential requests through the same session all succeed."""
@@ -386,7 +409,7 @@ class TestOnionService:
 class TestErrorPaths:
     """Tests for error conditions and edge cases."""
 
-    def test_connect_unreachable_host(self, tunnel):
+    def test_connect_unreachable_host(self, tunnel, retry_request):
         """Connecting to an unreachable host raises an error but tunnel survives."""
         from tor_native_requests.socket import TorSocket
 
@@ -394,7 +417,10 @@ class TestErrorPaths:
         with pytest.raises((OSError, ConnectionRefusedError, ConnectionError)):
             sock.connect(("192.0.2.1", 80))
 
-        # Verify the shared tunnel is still functional
-        stream = tunnel.create_stream("httpbin.org", 80)
-        assert stream.is_connected() is True
-        stream.close()
+        # Verify the shared tunnel is still functional (with retry)
+        def _verify():
+            stream = tunnel.create_stream("httpbin.org", 80)
+            assert stream.is_connected() is True
+            stream.close()
+
+        retry_request(_verify)
