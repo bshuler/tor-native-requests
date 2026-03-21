@@ -54,9 +54,14 @@ def create_session(config: Optional[TorConfig] = None, tunnel=None, **kwargs):
             super().__init__(**adapter_kwargs)
 
         def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
+            import ssl as stdlib_ssl
+
             import urllib3.util.connection
 
+            from .tls import TorTlsSocket
+
             original_create_connection = urllib3.util.connection.create_connection
+            original_wrap_socket = stdlib_ssl.SSLContext.wrap_socket
 
             def tor_create_connection(
                 address, timeout=None, source_address=None, socket_options=None
@@ -67,12 +72,20 @@ def create_session(config: Optional[TorConfig] = None, tunnel=None, **kwargs):
                 sock.connect(address)
                 return sock
 
+            def patched_wrap_socket(ssl_self, sock, *args, **kwargs):
+                if isinstance(sock, TorSocket):
+                    server_hostname = kwargs.get("server_hostname")
+                    return TorTlsSocket(sock, ssl_self, server_hostname=server_hostname)
+                return original_wrap_socket(ssl_self, sock, *args, **kwargs)
+
             with _create_connection_lock:
                 urllib3.util.connection.create_connection = tor_create_connection
+                stdlib_ssl.SSLContext.wrap_socket = patched_wrap_socket
                 try:
                     return super().send(request, stream, timeout, verify, cert, proxies)
                 finally:
                     urllib3.util.connection.create_connection = original_create_connection
+                    stdlib_ssl.SSLContext.wrap_socket = original_wrap_socket
 
     session = requests.Session(**kwargs) if kwargs else requests.Session()
 

@@ -200,16 +200,19 @@ class TestTunnelLifecycle:
         stream.close()
         assert stream.is_connected() is False
 
-    def test_create_isolated_stream(self, isolated_tunnel):
+    @pytest.mark.timeout(180)
+    def test_create_isolated_stream(self, isolated_tunnel, retry_request):
         """TorTunnel.create_isolated_stream works and can send/recv data."""
-        stream = isolated_tunnel.create_isolated_stream("httpbin.org", 80)
-        assert stream.is_connected() is True
 
-        stream.send(b"GET /get HTTP/1.1\r\nHost: httpbin.org\r\nConnection: close\r\n\r\n")
-        data = stream.recv(4096)
-        assert data.startswith(b"HTTP/1.1 200")
+        def _connect():
+            stream = isolated_tunnel.create_isolated_stream("httpbin.org", 80)
+            assert stream.is_connected() is True
+            stream.send(b"GET /get HTTP/1.1\r\nHost: httpbin.org\r\nConnection: close\r\n\r\n")
+            data = stream.recv(4096)
+            assert data.startswith(b"HTTP/1.1 200")
+            stream.close()
 
-        stream.close()
+        retry_request(_connect)
 
 
 class TestTorConfig:
